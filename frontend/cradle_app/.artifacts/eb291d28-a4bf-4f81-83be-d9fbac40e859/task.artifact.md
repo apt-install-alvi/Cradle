@@ -1,6 +1,9 @@
-- [x] Add `flutter_local_notifications` dependency to `pubspec.yaml`
-- [x] Configure Android manifest permissions (`POST_NOTIFICATIONS`, `VIBRATE`)
-- [x] Create `LocalNotificationService` for local notification initialization and display
-- [x] Initialize `LocalNotificationService` in `main.dart`
-- [x] Integrate local notifications with `NotificationProvider` to trigger system notifications when in-app notifications are fetched
-- [x] Verify functionality and create walkthrough artifact
+- [x] Fix 1: Update OTP verification redirection to Dashboard (`AppRoutes.dashboard`)
+- [x] Fix 2: Add confirmation dialog to Profile top-bar Signout button
+- [x] Fix 3: Implement Account Deletion in backend (`DELETE /api/auth/account`) & connect Settings button
+- [x] Fix 4: Fix `symptom_sessions` insert in `symptoms.service.js` (remove invalid `status` column) & pass `diagnosisVitals` from frontend
+- [x] Fix 5: Ensure diagnosis risk results match diagnosis history
+- [x] Fix 6: Update `selectedIndex: 2` (Diagnosis) in `ai_risk_assessment_page.dart` and `health_history_page.dart`
+- [x] Fix 7: Update `_bgFor` in `adherence_calendar_card.dart` to use range thresholds for partial adherence percentages
+- [x] Fix 8: Update home page dose calculation in `dashboard_page.dart` (upcoming vs missed doses)
+- [x] Create walkthrough artifact and verify

@@ -287,7 +287,7 @@ if (symptom == null) {
 
     return GradientScaffold(
       bottomNavigationBar: const DashboardBottomNav(
-        selectedIndex: 1,
+        selectedIndex: 2,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

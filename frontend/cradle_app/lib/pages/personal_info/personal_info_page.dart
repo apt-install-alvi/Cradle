@@ -434,14 +434,64 @@ class _PersonalInfoPageState extends State<PersonalInfoPage> {
             constraints: const BoxConstraints(),
             icon: const Icon(Icons.logout, color: _accent, size: 24),
             tooltip: isBangla ? 'লগ আউট' : 'Log Out',
-            onPressed: () {
-              Provider.of<AuthProvider>(context, listen: false).logout();
-              Navigator.pushNamedAndRemoveUntil(
-                context,
-                AppRoutes.login,
-                (route) => false,
-              );
+            onPressed: () => _showLogoutConfirmationDialog(isBangla),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showLogoutConfirmationDialog(bool isBangla) {
+    showDialog(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          isBangla ? 'লগ আউট করতে চান?' : 'Log Out?',
+          style: GoogleFonts.gentiumBookPlus(
+            fontWeight: FontWeight.bold,
+            color: _accent,
+          ),
+        ),
+        content: Text(
+          isBangla
+              ? 'আপনি কি নিশ্চিত যে আপনি লগ আউট করতে চান?'
+              : 'Are you sure you want to log out?',
+          style: GoogleFonts.gentiumBookPlus(color: _accent),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogCtx),
+            child: Text(
+              isBangla ? 'বাতিল' : 'Cancel',
+              style: GoogleFonts.gentiumBookPlus(color: _accent),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              Navigator.pop(dialogCtx);
+              final authProvider = Provider.of<AuthProvider>(context, listen: false);
+              await authProvider.logout();
+              if (mounted) {
+                Navigator.pushNamedAndRemoveUntil(
+                  context,
+                  AppRoutes.login,
+                  (route) => false,
+                );
+              }
             },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: _accent,
+              foregroundColor: _secondaryWhite,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            child: Text(
+              isBangla ? 'লগ আউট' : 'Log Out',
+              style: GoogleFonts.gentiumBookPlus(),
+            ),
           ),
         ],
       ),

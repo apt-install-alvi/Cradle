@@ -3,6 +3,8 @@ const dateHelpers = require('../../common/utils/dateHelpers');
 const otpConfig = require('../../config/otpConfig');
 const SmsService = require('../../common/utils/smsService');
 const otpGenerator = require('../../common/utils/otpGenerator');
+const AppError = require('../../common/utils/appError');
+const httpStatusCodes = require('../../common/constants/httpStatusCodes');
 
 class AuthService {
   /**
@@ -17,7 +19,7 @@ class AuthService {
       .maybeSingle();
 
     if (!user) {
-      throw new Error('User not found. Please register first.');
+      throw new AppError('User not found. Please register first.', httpStatusCodes.NOT_FOUND);
     }
 
     const otpCode = otpGenerator();
@@ -37,7 +39,6 @@ class AuthService {
       console.log(`[AUTH] SMS8 Send Success for ${phone}:`, JSON.stringify(result));
     } catch (smsError) {
       console.error(`[AUTH] SMS8 Send FAILED for ${phone}:`, smsError.message);
-      // throw smsError; // Uncomment if you want to block login if SMS fails
     }
     console.log(`[AUTH] Internal OTP Log (Dev): ${phone} -> ${otpCode}`);
 
@@ -56,7 +57,7 @@ class AuthService {
       .maybeSingle();
 
     if (existingUser) {
-      throw new Error('Phone number already registered. Please login.');
+      throw new AppError('Phone number already registered. Please login.', httpStatusCodes.CONFLICT);
     }
 
     const otpCode = otpGenerator();
@@ -106,7 +107,7 @@ class AuthService {
 
     if (error || !user) {
       console.error(`[AUTH] User not found for phone: ${phone}`);
-      throw new Error('User not found');
+      throw new AppError('User not found', httpStatusCodes.NOT_FOUND);
     }
 
     console.log(`[AUTH] DB OTP: ${user.otp_code}, DB Expires: ${user.otp_expires_at}`);
@@ -124,14 +125,13 @@ class AuthService {
         const sms8Result = await SmsService.verifyOtp(phone, code);
         console.log(`[AUTH] SMS8 Result:`, JSON.stringify(sms8Result));
 
-        // CRITICAL FIX: Check if verified is actually true
         if (!sms8Result || !sms8Result.verified) {
            console.error(`[AUTH] SMS8 Verification Failed: ${sms8Result?.reason || 'Invalid code'}`);
-           throw new Error('Invalid OTP code');
+           throw new AppError('Invalid OTP code', httpStatusCodes.BAD_REQUEST);
         }
       } catch (sms8Error) {
         console.error(`[AUTH] SMS8 Verification Exception:`, sms8Error.message);
-        throw new Error(sms8Error.message || 'Invalid OTP code');
+        throw new AppError(sms8Error.message || 'Invalid OTP code', httpStatusCodes.BAD_REQUEST);
       }
     }
 
@@ -151,8 +151,18 @@ class AuthService {
       .eq('phone', phone)
       .single();
 
-    if (!user) throw new Error('User not found');
+    if (!user) throw new AppError('User not found', httpStatusCodes.NOT_FOUND);
     return this.login(phone);
+  }
+
+  static async deleteAccount(userId) {
+    const { error } = await supabase
+      .from('users')
+      .delete()
+      .eq('id', userId);
+
+    if (error) throw error;
+    return true;
   }
 }
 

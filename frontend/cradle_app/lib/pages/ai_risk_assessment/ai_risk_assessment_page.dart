@@ -133,7 +133,7 @@ class AiRiskAssessmentPage extends StatelessWidget {
 
     return GradientScaffold(
       bottomNavigationBar: const DashboardBottomNav(
-        selectedIndex: 1,
+        selectedIndex: 2,
       ),
       child: SingleChildScrollView(
         padding: const EdgeInsets.only(bottom: 180),

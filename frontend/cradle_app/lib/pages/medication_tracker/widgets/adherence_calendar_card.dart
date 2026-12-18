@@ -62,22 +62,15 @@ class _AdherenceCalendarCardState extends State<AdherenceCalendarCard> {
   }
 
   Color _bgFor(int? pct) {
-    switch (pct) {
-      case 100:
-        return DashboardBottomNav.primaryPink;
-      case 75:
-        return DashboardBottomNav.primaryPink.withValues(alpha: .7);
-      case 50:
-        return DashboardBottomNav.primaryPink.withValues(alpha: .25);
-      case 25:
-        return DashboardBottomNav.primaryPink.withValues(alpha: .15);
-      default:
-        return Colors.transparent;
-    }
+    if (pct == null || pct <= 0) return Colors.transparent;
+    if (pct >= 90) return DashboardBottomNav.primaryPink;
+    if (pct >= 65) return DashboardBottomNav.primaryPink.withValues(alpha: .7);
+    if (pct >= 40) return DashboardBottomNav.primaryPink.withValues(alpha: .25);
+    return DashboardBottomNav.primaryPink.withValues(alpha: .15);
   }
 
   Color _textFor(int? pct) {
-    if (pct == 100 || pct == 75) return Colors.white;
+    if (pct != null && pct >= 65) return Colors.white;
     return DashboardBottomNav.primaryPink;
   }
 

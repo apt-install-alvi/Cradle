@@ -59,6 +59,15 @@ class AuthController {
       next(error);
     }
   }
+
+  static async deleteAccount(req, res, next) {
+    try {
+      await AuthService.deleteAccount(req.user.id || req.user._id);
+      return ApiResponse.success(res, 'User account deleted successfully.');
+    } catch (error) {
+      next(error);
+    }
+  }
 }
 
 module.exports = AuthController;

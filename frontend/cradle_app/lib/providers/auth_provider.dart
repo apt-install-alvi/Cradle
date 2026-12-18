@@ -153,6 +153,18 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> deleteAccount() async {
+    if (_token == null) return;
+    _setLoading(true);
+    try {
+      await ApiService.delete('/auth/account', token: _token);
+      await logout();
+    } catch (e) {
+      _setLoading(false);
+      rethrow;
+    }
+  }
+
   void _setLoading(bool value) {
     _isLoading = value;
     notifyListeners();

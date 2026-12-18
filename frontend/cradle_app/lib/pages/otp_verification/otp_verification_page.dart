@@ -39,20 +39,12 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
         await authProvider.verifyOtp(code);
         
         if (mounted) {
-          debugPrint('[OTP] Verification successful. Profile completed: ${authProvider.isProfileCompleted}');
-          if (authProvider.isProfileCompleted) {
-            Navigator.pushNamedAndRemoveUntil(
-              context,
-              AppRoutes.dashboard,
-              (route) => false,
-            );
-          } else {
-            Navigator.pushNamedAndRemoveUntil(
-              context,
-              AppRoutes.personalInfo,
-              (route) => false,
-            );
-          }
+          debugPrint('[OTP] Verification successful. Navigating to dashboard.');
+          Navigator.pushNamedAndRemoveUntil(
+            context,
+            AppRoutes.dashboard,
+            (route) => false,
+          );
         }
       } catch (e) {
         if (mounted) {

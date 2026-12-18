@@ -61,22 +61,17 @@ class DashboardScreen extends StatelessWidget {
 
     final missedReadings =
         healthProvider.missedReadingsToday;
-        // Calculate next dose for QuickStatusRow
-          ScheduledDose? nextDose;
+        // Calculate next dose for QuickStatusRow (only upcoming doses >= current time)
+        ScheduledDose? nextDose;
 
-          if (medicationProvider != null &&
-              medicationProvider.todayDoses.isNotEmpty) {
-            try {
+        if (medicationProvider != null &&
+            medicationProvider.todayDoses.isNotEmpty) {
+          try {
             nextDose = medicationProvider.todayDoses.firstWhere(
-              (d) => !d.taken && (d.time.hour * 60 + d.time.minute) > nowMinutes
+              (d) => (d.time.hour * 60 + d.time.minute) >= nowMinutes
             );
           } catch (_) {
-            // If all doses taken or none after current time, show first untaken or first
-            try {
-              nextDose = medicationProvider.todayDoses.firstWhere((d) => !d.taken);
-            } catch (_) {
-              nextDose = medicationProvider.todayDoses.first;
-            }
+            nextDose = null;
           }
         }
     // --------------------------------------------------

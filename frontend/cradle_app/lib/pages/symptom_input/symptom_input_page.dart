@@ -473,15 +473,25 @@ class _SymptomInputPageState extends State<SymptomInputPage> {
       'fasting_glucose': fasting,
     };
 
+    final diagnosisVitalsPayload = featuresPayload.entries.map((e) => {
+      'symptom_type': _selectedIds.isNotEmpty ? _selectedIds.first : 'symptom_checkin',
+      'vital_name': e.key,
+      'value': e.value.toString(),
+      'unit': e.key == 'body_temp' ? '°F' : (e.key.contains('bp') ? 'mmHg' : (e.key == 'bmi' ? 'kg/m²' : (e.key == 'hba1c' ? '%' : (e.key == 'fasting_glucose' ? 'mg/dL' : '')))),
+    }).toList();
+
     DiagnosisResult? result;
 
     // Try backend assessment API first
     if (auth.isLoggedIn && auth.token != null) {
       try {
-        // Step A: Log the symptoms session
+        // Step A: Log the symptoms session with diagnosis vitals
         final symptomsLogResponse = await ApiService.post(
           '/symptoms', 
-          {'symptomsList': symptomsListPayload}, 
+          {
+            'symptomsList': symptomsListPayload,
+            'diagnosisVitals': diagnosisVitalsPayload,
+          }, 
           token: auth.token
         );
         

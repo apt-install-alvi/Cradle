@@ -5,7 +5,7 @@ class SymptomsService {
     // 1. Create a session in Supabase
     const { data: session, error: sessionError } = await supabase
       .from('symptom_sessions')
-      .insert([{ user_id: userId, status: 'IN_PROGRESS' }])
+      .insert([{ user_id: userId, is_active: true }])
       .select()
       .single();
 
