@@ -3,6 +3,8 @@ import '../../../core/theme/app_theme.dart';
 import '../../../providers/language_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
+import '../../../core/models/diagnosis_result.dart';
+import '../../../core/utils/risk_parsing.dart';
 
 /// One row in the risk assessment history list.
 class HistoryCard extends StatelessWidget {
@@ -19,32 +21,36 @@ class HistoryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isBangla = context.watch<LanguageProvider>().isBangla;
 
-    final riskLevel = (item['risk_level'] ?? 'LOW').toString().toUpperCase();
-    final createdAt = item['created_at'] != null 
-        ? DateTime.tryParse(item['created_at'])?.toLocal() ?? DateTime.now() 
+    final risk = parseRiskLevel(item['risk_level']);
+    final createdAt = item['created_at'] != null
+        ? DateTime.tryParse(item['created_at'].toString())?.toLocal() ??
+            DateTime.now()
         : DateTime.now();
-    
+
     final symptoms = (item['symptoms'] as List<dynamic>?) ?? [];
     final vitals = (item['diagnosis_vitals'] as List<dynamic>?) ?? [];
 
-    Color tagColor;
-    Color tagBgColor;
-    String tagLabel;
+    final Color tagColor;
+    final Color tagBgColor;
+    final String tagLabel;
 
-    if (riskLevel == 'HIGH') {
-      tagColor = AppColors.high;
-      tagBgColor = AppColors.highBg;
-      tagLabel = isBangla ? 'উচ্চ ঝুঁকি' : 'High Risk';
-    } else if (riskLevel == 'MEDIUM') {
-      tagColor = AppColors.medium;
-      tagBgColor = AppColors.mediumBg;
-      tagLabel = isBangla ? 'মাঝারি ঝুঁকি' : 'Medium Risk';
-    } else {
-      tagColor = AppColors.low;
-      tagBgColor = AppColors.lowBg;
-      tagLabel = isBangla ? 'নিম্ন ঝুঁকি' : 'Low Risk';
+    switch (risk) {
+      case RiskLevel.high:
+        tagColor = AppColors.high;
+        tagBgColor = AppColors.highBg;
+        tagLabel = isBangla ? 'উচ্চ ঝুঁকি' : 'High Risk';
+        break;
+      case RiskLevel.medium:
+        tagColor = AppColors.medium;
+        tagBgColor = AppColors.mediumBg;
+        tagLabel = isBangla ? 'মাঝারি ঝুঁকি' : 'Medium Risk';
+        break;
+      case RiskLevel.low:
+        tagColor = AppColors.low;
+        tagBgColor = AppColors.lowBg;
+        tagLabel = isBangla ? 'নিম্ন ঝুঁকি' : 'Low Risk';
+        break;
     }
-
     return Material(
       color: Colors.transparent,
       borderRadius: BorderRadius.circular(AppRadii.card),

@@ -10,6 +10,7 @@ import '../../core/models/diagnosis_result.dart';
 import '../../core/models/symptom.dart';
 import '../ai_risk_assessment/ai_risk_assessment_page.dart';
 import 'package:provider/provider.dart';
+import '../../core/utils/risk_parsing.dart';
 
 class HealthHistoryPage extends StatefulWidget {
   const HealthHistoryPage({super.key});
@@ -54,7 +55,7 @@ class _HealthHistoryPageState extends State<HealthHistoryPage> {
       debugPrint('HISTORY RESPONSE: $response');
 
       final List<dynamic> data = response['data'] ?? [];
-
+      debugPrint('HISTORY COUNT: ${data.length}');
       setState(() {
         _historyItems = data
             .map((item) => Map<String, dynamic>.from(item))
@@ -98,145 +99,124 @@ class _HealthHistoryPageState extends State<HealthHistoryPage> {
   // Reconstruct a DiagnosisResult from a saved history item.
   // ------------------------------------------------------------
 
-  DiagnosisResult _buildDiagnosisResult(
-    Map<String, dynamic> item,
-  ) {
-    final riskString = (item['risk_level'] ?? 'LOW')
-        .toString()
-        .toUpperCase();
+ DiagnosisResult _buildDiagnosisResult(Map<String, dynamic> item) {
+  final riskLevel = parseRiskLevel(item['risk_level']);
 
-    final RiskLevel riskLevel;
+  final rawSymptoms = (item['symptoms'] as List<dynamic>?) ?? [];
+  final rawVitals = (item['diagnosis_vitals'] as List<dynamic>?) ?? [];
 
-    switch (riskString) {
-      case 'HIGH':
-      case 'CRITICAL':
-        riskLevel = RiskLevel.high;
+  final reportedSymptoms = <SymptomEntry>[];
+
+  for (final rawSymptom in rawSymptoms) {
+    if (rawSymptom is! Map) continue;
+
+    final symptomName = (rawSymptom['type'] ?? '').toString().trim();
+    if (symptomName.isEmpty) continue;
+
+    // The history API stores the symptom's display name in `type`,
+    // not the Flutter Symptom.id.
+    Symptom? symptom;
+    for (final candidate in kAllSymptoms) {
+      if (candidate.label.toLowerCase() == symptomName.toLowerCase()) {
+        symptom = candidate;
         break;
-
-      case 'MEDIUM':
-      case 'MID':
-        riskLevel = RiskLevel.medium;
-        break;
-
-      default:
-        riskLevel = RiskLevel.low;
+      }
     }
 
-    final rawSymptoms =
-        (item['symptoms'] as List<dynamic>?) ?? [];
-
-    final rawVitals =
-        (item['diagnosis_vitals'] as List<dynamic>?) ?? [];
-
-    final reportedSymptoms = <SymptomEntry>[];
-
-    for (final rawSymptom in rawSymptoms) {
-      if (rawSymptom is! Map) continue;
-
-      final symptomName =
-    (rawSymptom['type'] ?? '').toString().trim();
-
-if (symptomName.isEmpty) continue;
-
-// The history API stores the symptom's display name
-// in `type`, not the Flutter Symptom.id.
-Symptom? symptom;
-
-for (final candidate in kAllSymptoms) {
-  if (candidate.label.toLowerCase() ==
-      symptomName.toLowerCase()) {
-    symptom = candidate;
-    break;
-  }
-}
-
-if (symptom == null) {
-  debugPrint(
-    'History: unknown symptom "$symptomName"',
-  );
-  continue;
-}
-
-      final measurements = <String, String>{};
-
-      // Some history records may already contain measurements
-      // inside the symptom object.
-      final rawMeasurements =
-          rawSymptom['measurements'];
-
-      if (rawMeasurements is Map) {
-        rawMeasurements.forEach((key, value) {
-          measurements[key.toString()] =
-              value.toString();
-        });
-      }
-
-      // Also reconstruct measurements from diagnosis_vitals.
-      for (final rawVital in rawVitals) {
-        if (rawVital is! Map) continue;
-
-        final vitalName =
-            (rawVital['vital_name'] ?? '').toString();
-
-        final value =
-            (rawVital['value'] ?? '').toString();
-
-        if (value.isEmpty) continue;
-
-        switch (vitalName.toLowerCase()) {
-          case 'body_temp':
-          case 'body temperature':
-          case 'temperature':
-            measurements['value'] = value;
-            break;
-
-          case 'systolic_bp':
-          case 'systolic blood pressure':
-          case 'systolic':
-            measurements['systolic'] = value;
-            break;
-
-          case 'diastolic_bp':
-          case 'diastolic blood pressure':
-          case 'diastolic':
-            measurements['diastolic'] = value;
-            break;
-        }
-      }
-
-      reportedSymptoms.add(
-        SymptomEntry(
-          symptom: symptom,
-          measurements: measurements,
-        ),
-      );
+    if (symptom == null) {
+      debugPrint('History: unknown symptom "$symptomName"');
+      continue;
     }
 
-    final timestamp = item['created_at'] != null
-        ? DateTime.tryParse(
-              item['created_at'].toString(),
-            )?.toLocal() ??
-            DateTime.now()
-        : DateTime.now();
+    final measurements = <String, String>{};
 
-    return DiagnosisResult(
-      riskLevel: riskLevel,
-      reportedSymptoms: reportedSymptoms,
-      warningMessage: _warningForRisk(
-        riskLevel,
-        isBangla: false,
-      ),
-      warningMessageBn: _warningForRisk(
-        riskLevel,
-        isBangla: true,
-      ),
-      timestamp: timestamp,
-      isRealModel:
-          item['is_real_model'] == true,
-      modelLabel:
-          item['model_label']?.toString(),
+    final rawMeasurements = rawSymptom['measurements'];
+    if (rawMeasurements is Map) {
+      rawMeasurements.forEach((key, value) {
+        measurements[key.toString()] = value.toString();
+      });
+    }
+
+    for (final rawVital in rawVitals) {
+      if (rawVital is! Map) continue;
+
+      final vitalName = (rawVital['vital_name'] ?? '').toString();
+      final value = (rawVital['value'] ?? '').toString();
+      if (value.isEmpty) continue;
+
+      switch (vitalName.toLowerCase()) {
+        case 'body_temp':
+        case 'body temperature':
+        case 'temperature':
+          measurements['value'] = value;
+          break;
+        case 'systolic_bp':
+        case 'systolic blood pressure':
+        case 'systolic':
+          measurements['systolic'] = value;
+          break;
+        case 'diastolic_bp':
+        case 'diastolic blood pressure':
+        case 'diastolic':
+          measurements['diastolic'] = value;
+          break;
+      }
+    }
+
+    reportedSymptoms.add(
+      SymptomEntry(symptom: symptom, measurements: measurements),
     );
   }
+
+  final timestamp = item['created_at'] != null
+      ? DateTime.tryParse(item['created_at'].toString())?.toLocal() ??
+          DateTime.now()
+      : DateTime.now();
+
+  // The backend nests model output under `prediction_data`.
+  final pd = item['prediction_data'] is Map
+      ? Map<String, dynamic>.from(item['prediction_data'])
+      : <String, dynamic>{};
+
+  return DiagnosisResult(
+    riskLevel: riskLevel,
+    reportedSymptoms: reportedSymptoms,
+    warningMessage: _warningFor(item, riskLevel, isBangla: false),
+    warningMessageBn: _warningFor(item, riskLevel, isBangla: true),
+    timestamp: timestamp,
+    isRealModel: pd['isRealModel'] == true,
+    modelLabel: pd['modelLabel']?.toString(),
+  );
+}
+
+/// Prefers the recommendations saved with the assessment
+/// (prediction_data.recommendations) and falls back to the generic
+/// per-risk text only when none were stored.
+String _warningFor(
+  Map<String, dynamic> item,
+  RiskLevel risk, {
+  required bool isBangla,
+}) {
+  final pd = item['prediction_data'];
+
+  if (pd is Map) {
+    // Uses a Bangla list if the backend ever provides one;
+    // otherwise shows the English recommendations.
+    final raw = isBangla
+        ? (pd['recommendations_bn'] ?? pd['recommendations'])
+        : pd['recommendations'];
+
+    if (raw is List) {
+      final lines = raw
+          .map((e) => e.toString().trim())
+          .where((s) => s.isNotEmpty)
+          .toList();
+      if (lines.isNotEmpty) return lines.join('\n\n');
+    }
+  }
+
+  return _warningForRisk(risk, isBangla: isBangla);
+}
 
   String _warningForRisk(
     RiskLevel risk,
